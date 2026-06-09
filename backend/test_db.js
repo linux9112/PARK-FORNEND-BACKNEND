@@ -1,0 +1,1 @@
+const { PrismaClient } = require('@prisma/client'); const prisma = new PrismaClient(); async function run() { const t = await prisma.ticket.findUnique({where: {ticketId: 'AQX-AUNHTJ'}}); console.log(t); } run().finally(() => prisma.$disconnect());

@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./database.db"
+}
+
+model User {
+  id          String    @id @default(uuid())
+  phoneNumber String    @unique
+  role        String    @default("USER")
+  fullName    String?
+  email       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  bookings    Booking[]
+  workers     Worker[]     @relation("AdminCreatedWorkers")
+  Pricing     TicketType[] @relation("AdminUpdatedTicketType")
+
+  @@index([phoneNumber])
+}
+
+
+
+model Worker {
+  id             String   @id @default(uuid())
+  workerName     String
+  workerPhone    String   @unique
+  workerId       String   @unique
+  role           String   @default("worker")
+  activeStatus   Boolean  @default(true)
+  createdByAdmin String
+  admin          User     @relation("AdminCreatedWorkers", fields: [createdByAdmin], references: [id])
+  createdAt      DateTime @default(now())
+  scans          TicketScan[] @relation("WorkerScans")
+}
+
+model Booking {
+  id            String    @id @default(uuid())
+  bookingId     String    @unique
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  ticketType    String?
+  ticketTypeId  String?
+  ticketTypeObj TicketType? @relation(fields: [ticketTypeId], references: [id])
+  visitDate     DateTime?
+  totalPersons  Int?
+  amount        Float
+  couponId      String?
+  coupon        Coupon?   @relation(fields: [couponId], references: [id])
+  paymentId     String?
+  paymentStatus String    @default("PENDING")
+  tickets       Ticket[]
+  bookingDate   DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+}
+
+
+
+model Ticket {
+  id            String        @id @default(uuid())
+  bookingId     String
+  booking       Booking       @relation(fields: [bookingId], references: [id])
+  ticketId      String        @unique
+  ticketType    String
+  visitDate     DateTime
+  totalPersons  Int           @default(1)
+  status        String        @default("ACTIVE")
+  qrCode        String?
+  paymentStatus String        @default("SUCCESS")
+  usedAt        DateTime?
+  expiresAt     DateTime?
+  createdAt     DateTime      @default(now())
+  scans         TicketScan[]
+
+  @@index([bookingId])
+  @@index([ticketId])
+}
+
+
+
+model TicketScan {
+  id        String   @id @default(uuid())
+  ticketId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id])
+  workerId  String
+  worker    Worker   @relation("WorkerScans", fields: [workerId], references: [id])
+  status    String   // e.g. "SUCCESS", "FAILED_EXPIRED", "FAILED_USED"
+  scannedAt DateTime @default(now())
+
+  @@index([ticketId])
+  @@index([workerId])
+}
+
+model SystemSetting {
+  id             String   @id @default("1")
+  maxBookingDays Int      @default(30)
+  updatedAt      DateTime @default(now()) @updatedAt
+}
+
+model TicketType {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  price       Float
+  isActive    Boolean  @default(true)
+  updatedBy   String?
+  admin       User?    @relation("AdminUpdatedTicketType", fields: [updatedBy], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+  
+  bookings    Booking[]
+}
+
+model Coupon {
+  id              String    @id @default(uuid())
+  code            String    @unique
+  discountType    String    @default("PERCENTAGE") // "PERCENTAGE" or "FLAT"
+  discountValue   Float
+  maxUses         Int       @default(0) // 0 means unlimited
+  usedCount       Int       @default(0)
+  minTickets      Int       @default(1)
+  minAmount       Float     @default(0)
+  applicableTypes String    @default("ALL") // "ALL" or comma-separated TicketType names
+  expiresAt       DateTime?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  
+  bookings        Booking[]
+}
+
+model OtpSession {
+  id          String   @id @default(uuid())
+  phoneNumber String
+  otp         String
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+  verified    Boolean  @default(false)
+}

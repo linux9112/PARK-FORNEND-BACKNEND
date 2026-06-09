@@ -1,0 +1,1 @@
+const http = require('http'); const req = http.request({hostname: 'localhost', port: 5000, path: '/api/worker/scan/AQX-AUNHTJ', method: 'GET', headers: {'Authorization': 'Bearer MOCK_TOKEN'}}, res => {let d = ''; res.on('data', c => d += c); res.on('end', () => console.log(res.statusCode, d));}); req.end();
